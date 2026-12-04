@@ -219,3 +219,101 @@ local getFlag = function(name)
 		return nil;
 	end
 end
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+onMessage = function(message)
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = "Platoboost",
+			Text = tostring(message),
+			Duration = 4
+		})
+	end)
+end
+
+local function runScriptLua()
+	local keyGui = playerGui:FindFirstChild("BoostKeyGui")
+	if keyGui then keyGui:Destroy() end
+
+	if typeof(readfile) == "function" and typeof(isfile) == "function" and typeof(loadstring) == "function" then
+		local okRead, src = pcall(function()
+			if isfile("script.lua") then return readfile("script.lua") end
+			return nil
+		end)
+		if okRead and type(src) == "string" and src ~= "" then
+			local fn, compileErr = loadstring(src)
+			if fn then
+				local okRun, runErr = pcall(fn)
+				if not okRun then warn("script.lua runtime error:", runErr) end
+				return
+			else
+				warn("script.lua syntax error:", compileErr)
+			end
+		end
+	end
+
+	if typeof(_G.StartDecentPlanetScript) == "function" then
+		local okRun, runErr = pcall(_G.StartDecentPlanetScript)
+		if not okRun then warn("StartDecentPlanetScript error:", runErr) end
+	else
+		warn("script.lua not found; paste script.lua inside _G.StartDecentPlanetScript")
+	end
+end
+
+local function openKeyGui()
+	local old = playerGui:FindFirstChild("BoostKeyGui")
+	if old then old:Destroy() end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name, gui.ResetOnSpawn, gui.Parent = "BoostKeyGui", false, playerGui
+
+	local panel = Instance.new("Frame")
+	panel.Size, panel.Position = UDim2.fromOffset(300, 165), UDim2.new(0.5, -150, 0.5, -82)
+	panel.BackgroundColor3, panel.BorderSizePixel, panel.Parent = Color3.fromRGB(22, 24, 29), 0, gui
+	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 10)
+
+	local box = Instance.new("TextBox")
+	box.Size, box.Position = UDim2.new(1, -16, 0, 34), UDim2.fromOffset(8, 14)
+	box.BackgroundColor3, box.TextColor3 = Color3.fromRGB(34, 38, 46), Color3.fromRGB(255, 255, 255)
+	box.PlaceholderText, box.Text, box.ClearTextOnFocus = "Введи ключ Platoboost...", "", false
+	box.Font, box.TextSize, box.BorderSizePixel, box.Parent = Enum.Font.Code, 12, 0, panel
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+
+	local verifyBtn = Instance.new("TextButton")
+	verifyBtn.Size, verifyBtn.Position = UDim2.new(0.5, -12, 0, 34), UDim2.fromOffset(8, 62)
+	verifyBtn.BackgroundColor3, verifyBtn.TextColor3 = Color3.fromRGB(46, 125, 90), Color3.fromRGB(255, 255, 255)
+	verifyBtn.Font, verifyBtn.TextSize, verifyBtn.Text, verifyBtn.BorderSizePixel = Enum.Font.GothamBold, 12, "Verify Key", 0
+	verifyBtn.Parent = panel
+	Instance.new("UICorner", verifyBtn).CornerRadius = UDim.new(0, 6)
+
+	local getLinkBtn = Instance.new("TextButton")
+	getLinkBtn.Size, getLinkBtn.Position = UDim2.new(0.5, -12, 0, 34), UDim2.new(0.5, 4, 0, 62)
+	getLinkBtn.BackgroundColor3, getLinkBtn.TextColor3 = Color3.fromRGB(52, 64, 86), Color3.fromRGB(255, 255, 255)
+	getLinkBtn.Font, getLinkBtn.TextSize, getLinkBtn.Text, getLinkBtn.BorderSizePixel = Enum.Font.GothamBold, 12, "Get Key Link", 0
+	getLinkBtn.Parent = panel
+	Instance.new("UICorner", getLinkBtn).CornerRadius = UDim.new(0, 6)
+
+	local statusLbl = Instance.new("TextLabel")
+	statusLbl.Size, statusLbl.Position = UDim2.new(1, -16, 0, 26), UDim2.fromOffset(8, 108)
+	statusLbl.BackgroundTransparency, statusLbl.TextColor3 = 1, Color3.fromRGB(190, 200, 215)
+	statusLbl.Font, statusLbl.TextSize, statusLbl.Text, statusLbl.Parent = Enum.Font.Gotham, 11, "Нажми Get Key Link или введи ключ", panel
+
+	getLinkBtn.MouseButton1Click:Connect(function()
+		statusLbl.Text = "Генерация ссылки..."
+		copyLink()
+		statusLbl.Text = "Ссылка скопирована в буфер"
+	end)
+
+	verifyBtn.MouseButton1Click:Connect(function()
+		statusLbl.Text = "Проверка ключа..."
+		if verifyKey(box.Text) then
+			runScriptLua()
+		else
+			statusLbl.Text = "Ключ неверный или ошибка проверки"
+		end
+	end)
+end
+
+openKeyGui()
