@@ -20,34 +20,35 @@ jobs:
             echo "PLATOBOOST_SECRET is empty"
             exit 1
           fi
-
           mkdir -p dist
-          python3 - <<'PY'
-          import os
+           python3 - <<'PY'
+import os
 
-          secret = os.environ["PLATOBOOST_SECRET"]
-          with open("Boost.lua", "r", encoding="utf-8") as f:
-              boost = f.read()
+secret = os.environ["PLATOBOOST_SECRET"]
+with open("Boost.lua", "r", encoding="utf-8") as f:
+    boost = f.read()
 
-          boost = boost.replace("__PLATOBOOST_SECRET__", secret)
+boost = boost.replace("__PLATOBOOST_SECRET__", secret)
 
-          script_lua = ""
-          if os.path.exists("script.lua"):
-              with open("script.lua", "r", encoding="utf-8") as f:
-                  script_lua = f.read()
+script_path = "Script.lua" if os.path.exists("Script.lua") else "script.lua"
+script_lua = ""
+if os.path.exists(script_path):
+    with open(script_path, "r", encoding="utf-8") as f:
+        script_lua = f.read()
 
-          wrapper = (
-              "\n_G.StartDecentPlanetScript = function()\n"
-              + script_lua
-              + "\nend\n"
-          )
+wrapper = (
+    "\n_G.StartDecentPlanetScript = function()\n"
+    + script_lua
+    + "\nend\n"
+)
 
-          with open("dist/loader.lua", "w", encoding="utf-8") as f:
-              f.write(boost + "\n" + wrapper)
-          PY
+with open("dist/loader.lua", "w", encoding="utf-8") as f:
+    f.write(boost + "\n" + wrapper)
+PY
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: decent-planet-loader
           path: dist/loader.lua
+          
