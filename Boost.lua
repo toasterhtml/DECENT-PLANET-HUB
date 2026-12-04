@@ -7,7 +7,6 @@ local service = 38621;
 local secret = "__PLATOBOOST_SECRET__";
 local useNonce = false;
 local onMessage = function(message) warn("[Boost] " .. tostring(message)) end;
-
 repeat task.wait(1) until game:IsLoaded();
 
 local requestSending = false;
@@ -52,6 +51,7 @@ local hostResponse = safeReq({ Url = host .. "/public/connectivity", Method = "G
 if not hostResponse or (hostResponse.StatusCode ~= 200 and hostResponse.StatusCode ~= 429) then
 	host = "https://api.platoboost.net";
 end
+
 function cacheLink()
 	if cachedTime + (10*60) < fOsTime() then
 		local response = safeReq({
