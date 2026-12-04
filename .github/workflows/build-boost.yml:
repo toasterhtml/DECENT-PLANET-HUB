@@ -1,4 +1,4 @@
-name: Build Boost Script with Secret
+name: Build Boost + script.lua
 
 on:
   workflow_dispatch:
@@ -12,34 +12,42 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inject Platoboost secret into script
+      - name: Inject secret and assemble output
         env:
           PLATOBOOST_SECRET: ${{ secrets.PLATOBOOST_SECRET }}
-          PLATOBOOST_SERVICE_ID: ${{ secrets.PLATOBOOST_SERVICE_ID || '38621' }}
         run: |
           if [ -z "$PLATOBOOST_SECRET" ]; then
             echo "PLATOBOOST_SECRET is empty"
             exit 1
           fi
 
+          mkdir -p dist
           python3 - <<'PY'
           import os
 
           secret = os.environ["PLATOBOOST_SECRET"]
-          service_id = os.environ["PLATOBOOST_SERVICE_ID"]
-
           with open("Boost.lua", "r", encoding="utf-8") as f:
-              code = f.read()
+              boost = f.read()
 
-          code = code.replace("__PLATOBOOST_SECRET__", secret)
-          code = code.replace('"__PLATOBOOST_SERVICE_ID__"', str(service_id))
+          boost = boost.replace("__PLATOBOOST_SECRET__", secret)
 
-          with open("dist/Boost.built.lua", "w", encoding="utf-8") as f:
-              f.write(code)
+          script_lua = ""
+          if os.path.exists("script.lua"):
+              with open("script.lua", "r", encoding="utf-8") as f:
+                  script_lua = f.read()
+
+          wrapper = (
+              "\n_G.StartDecentPlanetScript = function()\n"
+              + script_lua
+              + "\nend\n"
+          )
+
+          with open("dist/loader.lua", "w", encoding="utf-8") as f:
+              f.write(boost + "\n" + wrapper)
           PY
 
-      - name: Upload built script artifact
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: boost-script
-          path: dist/Boost.built.lua
+          name: decent-planet-loader
+          path: dist/loader.lua
