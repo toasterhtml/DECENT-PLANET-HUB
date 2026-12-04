@@ -1,0 +1,45 @@
+name: Build Boost Script with Secret
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inject Platoboost secret into script
+        env:
+          PLATOBOOST_SECRET: ${{ secrets.PLATOBOOST_SECRET }}
+          PLATOBOOST_SERVICE_ID: ${{ secrets.PLATOBOOST_SERVICE_ID || '38621' }}
+        run: |
+          if [ -z "$PLATOBOOST_SECRET" ]; then
+            echo "PLATOBOOST_SECRET is empty"
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import os
+
+          secret = os.environ["PLATOBOOST_SECRET"]
+          service_id = os.environ["PLATOBOOST_SERVICE_ID"]
+
+          with open("Boost.lua", "r", encoding="utf-8") as f:
+              code = f.read()
+
+          code = code.replace("__PLATOBOOST_SECRET__", secret)
+          code = code.replace('"__PLATOBOOST_SERVICE_ID__"', str(service_id))
+
+          with open("dist/Boost.built.lua", "w", encoding="utf-8") as f:
+              f.write(code)
+          PY
+
+      - name: Upload built script artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: boost-script
+          path: dist/Boost.built.lua
