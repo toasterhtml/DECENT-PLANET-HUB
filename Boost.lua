@@ -4,7 +4,7 @@ local a=2^32;local b=a-1;local function c(d,e)local f,g=0,1;while d~=0 or e~=0 d
 local lEncode, lDecode, lDigest = a3, aw, Z;
 
 local service = 38621;
-local secret = "d59c4bb2-614a-4038-949e-b954de85a3e4";
+local secret = "__PLATOBOOST_SECRET__";
 local useNonce = false;
 local onMessage = function(message) warn("[Boost] " .. tostring(message)) end;
 
