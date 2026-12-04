@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
@@ -9,10 +8,7 @@ local function getGuiParent()
 	local ok, res = pcall(function()
 		return gethui and gethui() or CoreGui
 	end)
-	if ok and res then
-		return res
-	end
-	return LocalPlayer:WaitForChild("PlayerGui")
+	return (ok and res) or LocalPlayer:WaitForChild("PlayerGui")
 end
 
 local memorySavedKey = nil
@@ -54,8 +50,11 @@ local function clearSavedKey()
 end
 
 local function onKeyAccepted()
-	-- Вставь сюда запуск основного скрипта после проверки ключа
-	print("[KeyUI] Key valid! Running main script...")
+	if type(_G.StartDecentPlanetScript) == "function" then
+		task.spawn(_G.StartDecentPlanetScript)
+	else
+		warn("[KeyUI] _G.StartDecentPlanetScript not found")
+	end
 end
 
 local function validateKey(key)
@@ -65,11 +64,9 @@ local function validateKey(key)
 	local ok, valid = pcall(verifyKey, key)
 	return ok and valid == true
 end
-
 local parentGui = getGuiParent()
-local existing = parentGui:FindFirstChild("BoostKeyUI")
-if existing then
-	existing:Destroy()
+if parentGui:FindFirstChild("BoostKeyUI") then
+	parentGui.BoostKeyUI:Destroy()
 end
 
 local screenGui = Instance.new("ScreenGui")
@@ -87,7 +84,6 @@ frame.BorderSizePixel = 0
 frame.Active = true
 frame.Draggable = true
 frame.Parent = screenGui
-
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
 
 local title = Instance.new("TextLabel")
@@ -118,13 +114,11 @@ keyBox.Position = UDim2.fromOffset(10, 66)
 keyBox.BackgroundColor3 = Color3.fromRGB(38, 38, 44)
 keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 keyBox.PlaceholderText = "Paste key here..."
-keyBox.PlaceholderColor3 = Color3.fromRGB(130, 130, 140)
 keyBox.Text = ""
 keyBox.ClearTextOnFocus = false
 keyBox.Font = Enum.Font.Gotham
 keyBox.TextSize = 13
 keyBox.Parent = frame
-
 Instance.new("UICorner", keyBox).CornerRadius = UDim.new(0, 6)
 
 local getKeyBtn = Instance.new("TextButton")
@@ -136,7 +130,6 @@ getKeyBtn.Text = "Get Key"
 getKeyBtn.Font = Enum.Font.GothamBold
 getKeyBtn.TextSize = 13
 getKeyBtn.Parent = frame
-
 Instance.new("UICorner", getKeyBtn).CornerRadius = UDim.new(0, 6)
 
 local checkBtn = Instance.new("TextButton")
@@ -148,8 +141,8 @@ checkBtn.Text = "Check Key"
 checkBtn.Font = Enum.Font.GothamBold
 checkBtn.TextSize = 13
 checkBtn.Parent = frame
-
 Instance.new("UICorner", checkBtn).CornerRadius = UDim.new(0, 6)
+
 local busy = false
 
 local function acceptAndLaunch(key)
@@ -157,9 +150,7 @@ local function acceptAndLaunch(key)
 	statusLabel.Text = "Success!"
 	statusLabel.TextColor3 = Color3.fromRGB(110, 220, 140)
 	task.wait(0.25)
-	if screenGui and screenGui.Parent then
-		screenGui:Destroy()
-	end
+	if screenGui and screenGui.Parent then screenGui:Destroy() end
 	onKeyAccepted()
 end
 
@@ -189,10 +180,7 @@ getKeyBtn.MouseButton1Click:Connect(function()
 	statusLabel.TextColor3 = Color3.fromRGB(220, 200, 100)
 	task.spawn(function()
 		local ok, res = pcall(function()
-			if type(copyLink) == "function" then
-				copyLink()
-				return true
-			end
+			if type(copyLink) == "function" then copyLink(); return true end
 			return false
 		end)
 		busy = false
